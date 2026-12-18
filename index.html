@@ -152,14 +152,7 @@
     <input type="text" id="titre" required placeholder="Ex : Zelda Tears of the Kingdom">
 
     <label for="plateforme">Plateforme</label>
-    <input type="text" id="plateforme" list="plateformes" required placeholder="Ex : Switch">
-    <datalist id="plateformes">
-      <option value="Switch"><option value="PS5"><option value="PS4">
-      <option value="Xbox"><option value="PC"><option value="iPhone">
-    </datalist>
-
-    <label for="console">Console</label>
-    <select id="console">
+    <select id="plateforme">
       <option>Xbox</option>
       <option>PlayStation</option>
       <option>Switch</option>
@@ -227,7 +220,7 @@
       titre.textContent = j.titre;
       const plat = document.createElement("div");
       plat.className = "plateforme";
-      plat.textContent = j.plateforme + (j.console ? " · " + j.console : "");
+      plat.textContent = j.plateforme;
       // Ligne du titre : le nom du jeu + l'icône corbeille rouge à sa droite
       const ligneTitre = document.createElement("div");
       ligneTitre.className = "ligne-titre";
@@ -334,8 +327,7 @@
     e.preventDefault(); // empêche la page de se recharger
     jeux.unshift({      // unshift = ajoute en haut de la liste
       titre: document.getElementById("titre").value.trim(),
-      plateforme: document.getElementById("plateforme").value.trim(),
-      console: document.getElementById("console").value,
+      plateforme: document.getElementById("plateforme").value,
       statut: document.getElementById("statut").value,
       note: noteChoisie,
       avis: document.getElementById("avis").value.trim()
