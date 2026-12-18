@@ -158,6 +158,13 @@
       <option value="Xbox"><option value="PC"><option value="iPhone">
     </datalist>
 
+    <label for="console">Console</label>
+    <select id="console">
+      <option>Xbox</option>
+      <option>PlayStation</option>
+      <option>Switch</option>
+    </select>
+
     <label for="statut">Statut</label>
     <select id="statut">
       <option>À jouer</option>
@@ -220,7 +227,7 @@
       titre.textContent = j.titre;
       const plat = document.createElement("div");
       plat.className = "plateforme";
-      plat.textContent = j.plateforme;
+      plat.textContent = j.plateforme + (j.console ? " · " + j.console : "");
       // Ligne du titre : le nom du jeu + l'icône corbeille rouge à sa droite
       const ligneTitre = document.createElement("div");
       ligneTitre.className = "ligne-titre";
@@ -328,6 +335,7 @@
     jeux.unshift({      // unshift = ajoute en haut de la liste
       titre: document.getElementById("titre").value.trim(),
       plateforme: document.getElementById("plateforme").value.trim(),
+      console: document.getElementById("console").value,
       statut: document.getElementById("statut").value,
       note: noteChoisie,
       avis: document.getElementById("avis").value.trim()
