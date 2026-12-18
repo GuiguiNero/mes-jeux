@@ -65,6 +65,12 @@
   .jeu-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .jeu h2 { margin: 0; font-size: 18px; }
   .plateforme { color: var(--texte-doux); font-size: 13px; margin-top: 2px; }
+  .ligne-titre { display: flex; align-items: center; gap: 8px; }
+  .btn-suppr {
+    background: none; border: none; padding: 4px; color: #ff4d4d;
+    display: flex; align-items: center; cursor: pointer;
+  }
+  .btn-suppr svg { width: 20px; height: 20px; }
   .badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; white-space: nowrap; background: var(--carte-2); }
   .badge.a-jouer { color: var(--a-jouer); }
   .badge.en-cours { color: var(--en-cours); }
@@ -215,7 +221,17 @@
       const plat = document.createElement("div");
       plat.className = "plateforme";
       plat.textContent = j.plateforme;
-      bloc.append(titre, plat);
+      // Ligne du titre : le nom du jeu + l'icône corbeille rouge à sa droite
+      const ligneTitre = document.createElement("div");
+      ligneTitre.className = "ligne-titre";
+      const corbeille = document.createElement("button");
+      corbeille.className = "btn-suppr";
+      corbeille.type = "button";
+      corbeille.setAttribute("aria-label", "Supprimer " + j.titre);
+      corbeille.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+      corbeille.addEventListener("click", () => supprimer(j));
+      ligneTitre.append(titre, corbeille);
+      bloc.append(ligneTitre, plat);
 
       const badge = document.createElement("span");
       badge.className = "badge " + j.statut.toLowerCase().replace("à", "a").replace("é", "e").replace(" ", "-");
@@ -254,6 +270,15 @@
 
       zone.appendChild(carte);
     });
+  }
+
+  /* ===== B2. SUPPRIMER UN JEU ===== */
+  // Demande confirmation, retire le jeu de la liste, sauvegarde et réaffiche
+  function supprimer(jeu) {
+    if (!confirm("Supprimer « " + jeu.titre + " » ?")) return;
+    jeux = jeux.filter(j => j !== jeu);
+    sauvegarder();
+    afficher();
   }
 
   /* ===== C. LES FILTRES ===== */
