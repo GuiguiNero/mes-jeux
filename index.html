@@ -192,6 +192,9 @@
     localStorage.setItem("jeux", JSON.stringify(jeux));
   }
 
+  // Le pictogramme de chaque console (🎮 pour les anciens jeux d'une autre plateforme)
+  const PICTOS = { "Xbox": "🟢", "PlayStation": "🔵", "Switch": "🔴" };
+
   /* ===== B. AFFICHER LA LISTE ===== */
   function afficher() {
     const zone = document.getElementById("liste");
@@ -220,7 +223,7 @@
       titre.textContent = j.titre;
       const plat = document.createElement("div");
       plat.className = "plateforme";
-      plat.textContent = j.plateforme;
+      plat.textContent = (PICTOS[j.plateforme] || "🎮") + " " + j.plateforme;
       // Ligne du titre : le nom du jeu + l'icône corbeille rouge à sa droite
       const ligneTitre = document.createElement("div");
       ligneTitre.className = "ligne-titre";
