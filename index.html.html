@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journal de jeux</title>
+
+<!-- Réglages pour que l'appli s'ouvre en plein écran sur iPhone -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mes jeux">
+<meta name="theme-color" content="#0f1115">
+
+<style>
+  /* ===== 1. COULEURS ET RÉGLAGES DE BASE ===== */
+  :root {
+    --fond: #0f1115;
+    --carte: #1a1d24;
+    --carte-2: #23272f;
+    --texte: #f2f4f8;
+    --texte-doux: #9aa3b2;
+    --accent: #7c5cff;
+    --etoile: #ffc94d;
+    --a-jouer: #4da3ff;
+    --en-cours: #ffa84d;
+    --termine: #4ddb8a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+    /* Évite que le contenu passe sous l'encoche et la barre du bas de l'iPhone */
+    padding: env(safe-area-inset-top) 16px calc(100px + env(safe-area-inset-bottom));
+  }
+  header { padding: 24px 0 8px; }
+  h1 { margin: 0; font-size: 28px; }
+
+  /* ===== 2. MODE SANS SPOILER (l'interrupteur) ===== */
+  .ligne-spoiler {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--carte); border-radius: 14px; padding: 12px 14px; margin: 12px 0;
+  }
+  .ligne-spoiler span { font-size: 15px; }
+  .ligne-spoiler small { display: block; color: var(--texte-doux); font-size: 12px; margin-top: 2px; }
+  .interrupteur { position: relative; width: 52px; height: 32px; flex-shrink: 0; }
+  .interrupteur input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; z-index: 2; }
+  .interrupteur .piste { position: absolute; inset: 0; background: var(--carte-2); border-radius: 20px; transition: .2s; }
+  .interrupteur .bouton { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; background: #fff; border-radius: 50%; transition: .2s; }
+  .interrupteur input:checked ~ .piste { background: var(--accent); }
+  .interrupteur input:checked ~ .bouton { transform: translateX(20px); }
+
+  /* ===== 3. FILTRES PAR STATUT ===== */
+  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; }
+  .filtres button {
+    flex-shrink: 0; border: none; background: var(--carte); color: var(--texte-doux);
+    padding: 9px 16px; border-radius: 20px; font-size: 14px;
+  }
+  .filtres button.actif { background: var(--accent); color: #fff; }
+
+  /* ===== 4. LISTE DES JEUX ===== */
+  .jeu { background: var(--carte); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+  .jeu-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .jeu h2 { margin: 0; font-size: 18px; }
+  .plateforme { color: var(--texte-doux); font-size: 13px; margin-top: 2px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; white-space: nowrap; background: var(--carte-2); }
+  .badge.a-jouer { color: var(--a-jouer); }
+  .badge.en-cours { color: var(--en-cours); }
+  .badge.termine { color: var(--termine); }
+  .etoiles { color: var(--etoile); margin-top: 8px; font-size: 16px; letter-spacing: 2px; }
+  .etoiles .vide { color: var(--carte-2); }
+  .avis { margin-top: 10px; font-size: 14px; line-height: 1.4; color: #d5dae3; white-space: pre-wrap; }
+  .avis.cache {
+    background: var(--carte-2); color: var(--texte-doux); text-align: center;
+    padding: 10px; border-radius: 10px; font-style: italic;
+  }
+  .vide-msg { text-align: center; color: var(--texte-doux); padding: 40px 10px; }
+
+  /* ===== 5. BOUTON « AJOUTER UN JEU » ===== */
+  #btn-ajouter {
+    position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+    border: none; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600;
+    padding: 16px; border-radius: 16px; box-shadow: 0 8px 24px rgba(124,92,255,.4);
+  }
+
+  /* ===== 6. FORMULAIRE (fenêtre qui monte du bas) ===== */
+  .fond-sombre {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+    align-items: flex-end; z-index: 10;
+  }
+  .fond-sombre.ouvert { display: flex; }
+  .feuille {
+    background: var(--carte); width: 100%; max-height: 92vh; overflow-y: auto;
+    border-radius: 22px 22px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .feuille h3 { margin: 0 0 16px; font-size: 20px; }
+  label { display: block; font-size: 13px; color: var(--texte-doux); margin: 14px 0 6px; }
+  /* font-size 16px : évite que l'iPhone zoome automatiquement dans les champs */
+  input[type=text], select, textarea {
+    width: 100%; background: var(--carte-2); border: none; color: var(--texte);
+    font-size: 16px; padding: 13px; border-radius: 12px; font-family: inherit;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  .choix-note { display: flex; gap: 6px; }
+  .choix-note button { background: none; border: none; font-size: 34px; color: var(--carte-2); padding: 0; }
+  .choix-note button.plein { color: var(--etoile); }
+  .boutons-form { display: flex; gap: 10px; margin-top: 22px; }
+  .boutons-form button { flex: 1; border: none; font-size: 16px; font-weight: 600; padding: 14px; border-radius: 14px; }
+  #btn-annuler { background: var(--carte-2); color: var(--texte); }
+  #btn-enregistrer { background: var(--accent); color: #fff; }
+</style>
+</head>
+
+<body>
+
+<!-- ===== STRUCTURE DE LA PAGE (ce qu'on voit) ===== -->
+<header><h1>🎮 Mes jeux</h1></header>
+
+<div class="ligne-spoiler">
+  <span>Mode sans spoiler<small>Les avis sont masqués, touche pour les voir</small></span>
+  <label class="interrupteur">
+    <input type="checkbox" id="spoiler">
+    <div class="piste"></div><div class="bouton"></div>
+  </label>
+</div>
+
+<div class="filtres" id="filtres">
+  <button data-filtre="tous" class="actif">Tous</button>
+  <button data-filtre="À jouer">À jouer</button>
+  <button data-filtre="En cours">En cours</button>
+  <button data-filtre="Terminé">Terminé</button>
+</div>
+
+<div id="liste"></div>
+
+<button id="btn-ajouter">+ Ajouter un jeu</button>
+
+<!-- Le formulaire, caché tant qu'on n'appuie pas sur « Ajouter un jeu » -->
+<div class="fond-sombre" id="fond">
+  <form class="feuille" id="formulaire">
+    <h3>Nouveau jeu</h3>
+
+    <label for="titre">Titre</label>
+    <input type="text" id="titre" required placeholder="Ex : Zelda Tears of the Kingdom">
+
+    <label for="plateforme">Plateforme</label>
+    <input type="text" id="plateforme" list="plateformes" required placeholder="Ex : Switch">
+    <datalist id="plateformes">
+      <option value="Switch"><option value="PS5"><option value="PS4">
+      <option value="Xbox"><option value="PC"><option value="iPhone">
+    </datalist>
+
+    <label for="statut">Statut</label>
+    <select id="statut">
+      <option>À jouer</option>
+      <option>En cours</option>
+      <option>Terminé</option>
+    </select>
+
+    <label>Note</label>
+    <div class="choix-note" id="choix-note"></div>
+
+    <label for="avis">Avis</label>
+    <textarea id="avis" placeholder="Ton avis (il sera masqué en mode sans spoiler)"></textarea>
+
+    <div class="boutons-form">
+      <button type="button" id="btn-annuler">Annuler</button>
+      <button type="submit" id="btn-enregistrer">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  /* ===== A. LES DONNÉES (la mémoire de l'appli) ===== */
+  // On récupère la liste enregistrée dans le navigateur. Si rien : liste vide [].
+  let jeux = JSON.parse(localStorage.getItem("jeux") || "[]");
+  let filtreActuel = "tous";
+  let noteChoisie = 0;
+  const spoilerCoche = document.getElementById("spoiler");
+  spoilerCoche.checked = localStorage.getItem("spoiler") === "1";
+
+  // Enregistre la liste dans le navigateur (le téléphone s'en souvient)
+  function sauvegarder() {
+    localStorage.setItem("jeux", JSON.stringify(jeux));
+  }
+
+  /* ===== B. AFFICHER LA LISTE ===== */
+  function afficher() {
+    const zone = document.getElementById("liste");
+    zone.innerHTML = "";
+
+    // On ne garde que les jeux du statut choisi (ou tous)
+    const visibles = jeux.filter(j => filtreActuel === "tous" || j.statut === filtreActuel);
+
+    if (visibles.length === 0) {
+      const vide = document.createElement("div");
+      vide.className = "vide-msg";
+      vide.textContent = "Aucun jeu ici pour l'instant.";
+      zone.appendChild(vide);
+      return;
+    }
+
+    // Pour chaque jeu, on construit une « carte »
+    visibles.forEach(j => {
+      const carte = document.createElement("div");
+      carte.className = "jeu";
+
+      const haut = document.createElement("div");
+      haut.className = "jeu-haut";
+      const bloc = document.createElement("div");
+      const titre = document.createElement("h2");
+      titre.textContent = j.titre;
+      const plat = document.createElement("div");
+      plat.className = "plateforme";
+      plat.textContent = j.plateforme;
+      bloc.append(titre, plat);
+
+      const badge = document.createElement("span");
+      badge.className = "badge " + j.statut.toLowerCase().replace("à", "a").replace("é", "e").replace(" ", "-");
+      badge.textContent = j.statut;
+      haut.append(bloc, badge);
+      carte.appendChild(haut);
+
+      // Les étoiles : ★ pleines + ☆ vides
+      if (j.note > 0) {
+        const et = document.createElement("div");
+        et.className = "etoiles";
+        et.textContent = "★".repeat(j.note);
+        const vides = document.createElement("span");
+        vides.className = "vide";
+        vides.textContent = "★".repeat(5 - j.note);
+        et.appendChild(vides);
+        carte.appendChild(et);
+      }
+
+      // L'avis : masqué si le mode sans spoiler est actif
+      if (j.avis) {
+        const avis = document.createElement("div");
+        if (spoilerCoche.checked) {
+          avis.className = "avis cache";
+          avis.textContent = "🔒 Avis masqué — touche pour afficher";
+          avis.addEventListener("click", () => {
+            avis.className = "avis";
+            avis.textContent = j.avis;
+          });
+        } else {
+          avis.className = "avis";
+          avis.textContent = j.avis;
+        }
+        carte.appendChild(avis);
+      }
+
+      zone.appendChild(carte);
+    });
+  }
+
+  /* ===== C. LES FILTRES ===== */
+  document.getElementById("filtres").addEventListener("click", e => {
+    const bouton = e.target.closest("button");
+    if (!bouton) return;
+    filtreActuel = bouton.dataset.filtre;
+    document.querySelectorAll("#filtres button").forEach(b => b.classList.remove("actif"));
+    bouton.classList.add("actif");
+    afficher();
+  });
+
+  /* ===== D. LE MODE SANS SPOILER ===== */
+  spoilerCoche.addEventListener("change", () => {
+    localStorage.setItem("spoiler", spoilerCoche.checked ? "1" : "0");
+    afficher();
+  });
+
+  /* ===== E. LE FORMULAIRE D'AJOUT ===== */
+  const fond = document.getElementById("fond");
+  const formulaire = document.getElementById("formulaire");
+  const zoneNote = document.getElementById("choix-note");
+
+  // Crée les 5 étoiles cliquables du formulaire
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "★";
+    b.addEventListener("click", () => { noteChoisie = (noteChoisie === i ? 0 : i); majEtoilesForm(); });
+    zoneNote.appendChild(b);
+  }
+  function majEtoilesForm() {
+    [...zoneNote.children].forEach((b, idx) => b.classList.toggle("plein", idx < noteChoisie));
+  }
+
+  document.getElementById("btn-ajouter").addEventListener("click", () => {
+    formulaire.reset();
+    noteChoisie = 0;
+    majEtoilesForm();
+    fond.classList.add("ouvert");
+  });
+  document.getElementById("btn-annuler").addEventListener("click", () => fond.classList.remove("ouvert"));
+
+  // Quand on appuie sur « Enregistrer »
+  formulaire.addEventListener("submit", e => {
+    e.preventDefault(); // empêche la page de se recharger
+    jeux.unshift({      // unshift = ajoute en haut de la liste
+      titre: document.getElementById("titre").value.trim(),
+      plateforme: document.getElementById("plateforme").value.trim(),
+      statut: document.getElementById("statut").value,
+      note: noteChoisie,
+      avis: document.getElementById("avis").value.trim()
+    });
+    sauvegarder();
+    fond.classList.remove("ouvert");
+    afficher();
+  });
+
+  /* ===== F. LES RÉGLAGES « APPLI » (PWA) ===== */
+  // Fiche d'identité de l'appli, créée à la volée (nom, couleurs, plein écran)
+  (function () {
+    // Icône dessinée automatiquement (une manette violette)
+    const c = document.createElement("canvas");
+    c.width = c.height = 180;
+    const x = c.getContext("2d");
+    x.fillStyle = "#7c5cff"; x.fillRect(0, 0, 180, 180);
+    x.font = "110px serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText("🎮", 90, 98);
+    const icone = c.toDataURL("image/png");
+
+    const lienIcone = document.createElement("link");
+    lienIcone.rel = "apple-touch-icon";
+    lienIcone.href = icone;
+    document.head.appendChild(lienIcone);
+
+    const manifeste = {
+      name: "Journal de jeux", short_name: "Mes jeux",
+      display: "standalone", background_color: "#0f1115", theme_color: "#0f1115",
+      icons: [{ src: icone, sizes: "180x180", type: "image/png" }]
+    };
+    const lienManif = document.createElement("link");
+    lienManif.rel = "manifest";
+    lienManif.href = URL.createObjectURL(new Blob([JSON.stringify(manifeste)], { type: "application/json" }));
+    document.head.appendChild(lienManif);
+  })();
+
+  // Premier affichage au lancement
+  afficher();
+</script>
+</body>
+</html>
